@@ -2,6 +2,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 from dataclasses import dataclass, field
 import mlx_lm
+from mlx_lm.sample_utils import make_sampler
 
 from pokedex_agent.settings import Settings
 
@@ -15,16 +16,94 @@ class LanguageModelResult:
 
 
 class ModelConfig(BaseModel):
-    """Generation configuration for MLX language models."""
+    """Configuration optimized for DeepSeek R1 Distill Llama 8B."""
+
+    temperature: float = Field(
+        default=0.6,
+        ge=0.5,
+        le=0.7,
+        description=(
+            "Sampling temperature for DeepSeek R1. "
+            "DeepSeek officially recommends 0.5-0.7 range (0.6 is optimal). "
+            "Lower values (0.5): More deterministic, factual reasoning. "
+            "Higher values (0.7): More diverse reasoning paths. "
+            "WARNING: Values outside 0.5-0.7 may cause endless repetitions or incoherent outputs."
+        ),
+    )
 
     max_tokens: int = Field(
-        default=1024,
-        description="Maximum number of tokens to generate.",
+        default=8192,
+        description=(
+            "Maximum response length for DeepSeek R1. "
+            "DeepSeek R1 models support up to 32,768 tokens. "
+            "Recommended: 2048-8192 for typical reasoning tasks. "
+            "R1 models generate extended chain-of-thought reasoning, so higher limits are beneficial."
+        ),
+    )
+
+    top_p: float = Field(
+        default=0.95,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Nucleus sampling (top-p) parameter. "
+            "DeepSeek officially uses 0.95 for benchmarks. "
+            "This controls the cumulative probability threshold for token selection. "
+            "Range 0.9-0.95 recommended for reasoning models."
+        ),
+    )
+
+    top_k: int = Field(
+        default=0,
+        description=(
+            "Top-K sampling limit. "
+            "Set to 0 to disable (recommended for DeepSeek R1). "
+            "When 0, relies on top_p for sampling control. "
+            "DeepSeek's official configuration does not use top_k."
+        ),
+    )
+
+    min_p: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Min-p sampling: dynamic threshold scaled by top token probability. "
+            "Unlike top-p (fixed threshold), min-p adapts based on model confidence. "
+            "When top token has high probability (confident), threshold is higher (conservative). "
+            "When top token has low probability (uncertain), threshold is lower (exploratory). "
+            "Recommended values: 0.05-0.1 for general use, 0.0 to disable. "
+            "Note: Research shows mixed results vs traditional top-p sampling. "
+            "For DeepSeek R1, default 0.0 (disabled) works well with top_p=0.95."
+        ),
+    )
+
+    min_tokens_to_keep: int = Field(
+        default=1,
+        ge=1,
+        description=(
+            "Minimum tokens to keep during sampling regardless of probabilities. "
+            "Prevents sampling pool from becoming empty. "
+            "Default of 1 ensures at least one token is always available. "
+            "Rarely needs adjustment - acts as a safety mechanism."
+        ),
+    )
+
+    streaming: bool = Field(
+        default=False,
+        description=(
+            "Enable token-by-token streaming. "
+            "Useful for real-time display of long reasoning chains. "
+            "DeepSeek R1 generates extended CoT, so streaming can improve UX."
+        ),
     )
 
     verbose: bool = Field(
         default=False,
-        description="Show generation details including timing and tokens/sec.",
+        description=(
+            "Show generation details including timing and tokens/sec. "
+            "Useful for performance monitoring and debugging."
+        ),
     )
 
     class Config:
@@ -35,7 +114,7 @@ class ModelConfig(BaseModel):
 
 
 class LanguageModel:
-    """Pure MLX language model wrapper."""
+    """MLX language model wrapper optimized for DeepSeek R1."""
 
     def __init__(self, model_path: str, config: Optional[ModelConfig] = None):
         self.model_path = model_path
@@ -51,7 +130,6 @@ class LanguageModel:
         - model_config is for MODEL ARCHITECTURE, not generation params
         - Generation params go to mlx_lm.generate() instead
         """
-        print(f"Loading model from: {self.model_path}")
 
         result = mlx_lm.load(
             path_or_hf_repo=self.model_path,
@@ -61,12 +139,20 @@ class LanguageModel:
 
         self._model, self._tokenizer = result  # type: ignore[misc]
 
-        print("Model loaded successfully!")
-
     def invoke(self, prompt: str) -> str:
         """Generate a response from the model."""
         if self._model is None or self._tokenizer is None:
             raise ValueError("Model not loaded.")
+
+        # Create sampler with all sampling parameters
+        # Note: MLX's make_sampler handles temperature, top_p, min_p, top_k
+        sampler = make_sampler(
+            temp=self.config.temperature,
+            top_p=self.config.top_p,
+            min_p=self.config.min_p,
+            min_tokens_to_keep=self.config.min_tokens_to_keep,
+            top_k=self.config.top_k,
+        )
 
         response = mlx_lm.generate(
             model=self._model,
@@ -74,6 +160,7 @@ class LanguageModel:
             prompt=prompt,
             max_tokens=self.config.max_tokens,
             verbose=self.config.verbose,
+            sampler=sampler,
         )
 
         return response
