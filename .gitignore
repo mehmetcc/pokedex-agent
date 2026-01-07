@@ -1,0 +1,67 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.Python
+*.pyd
+*.so
+*.egg
+
+# Virtual environments
+.venv/
+env/
+venv/
+/opt/venv/
+.direnv/
+
+# Byte-code / Compiled files
+*.pyc
+*.pyo
+*.pyd
+*.orig
+
+# Logs and databases
+*.log
+*.sqlite3
+*.db
+
+# Test and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.nox/
+.eggs/
+
+# Type checking
+.mypy_cache/
+.pyre_internals/
+
+# Ruff
+.ruff_cache/
+
+# Editor/IDE files
+.vscode/ # VS Code specific settings (can be project specific, but often ignored)
+.idea/ # IntelliJ IDEA specific files
+*.sublime-project
+*.sublime-workspace
+*.dm.err
+
+# Environment variables
+.env
+.flaskenv
+
+# Jupyter Notebook files
+.ipynb_checkpoints/
+
+# uv specific (excluding uv.lock which is usually committed)
+.uv/
+
+# macOS specific files
+.DS_Store
+
+# Models directory
+models/

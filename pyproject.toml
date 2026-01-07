@@ -1,0 +1,20 @@
+[project]
+name = "pokedex-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "mehmetcc", email = "mehmetccm@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi[standard]>=0.128.0",
+    "pydantic-settings>=2.12.0",
+]
+
+[project.scripts]
+pokedex-agent = "pokedex_agent:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
