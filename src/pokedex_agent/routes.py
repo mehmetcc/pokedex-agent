@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from fastapi import APIRouter
 from datetime import datetime
 
+from pokedex_agent import language_model
+
 
 @dataclass
 class PromptRequest:
@@ -12,6 +14,7 @@ class PromptRequest:
 class PromptResponse:
     query: str
     answer: str
+    thoughts: list[str]
     created_at: float
 
 
@@ -20,7 +23,13 @@ router = APIRouter()
 
 @router.post("/prompt", tags=["Prompt"])
 async def post_prompt(request: PromptRequest) -> PromptResponse:
-    # For now, we are just going to echo back the query as the response
+    """Handle a prompt request and return the language model's response."""
+
+    lm_result = language_model.generate_response(request.query)
+
     return PromptResponse(
-        query=request.query, answer=request.query, created_at=datetime.now().timestamp()
+        query=request.query,
+        answer=lm_result.answer,
+        thoughts=lm_result.thoughts,
+        created_at=datetime.now().timestamp(),
     )
