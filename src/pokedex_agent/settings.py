@@ -11,6 +11,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
         validate_default=True,
+        frozen=True,
     )
 
     port: int = Field(
@@ -19,5 +20,5 @@ class Settings(BaseSettings):
 
     @staticmethod
     @lru_cache(maxsize=1)
-    def load() -> Settings:
+    def load() -> "Settings":
         return Settings()
