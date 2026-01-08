@@ -15,6 +15,14 @@ class LanguageModelResult:
     thoughts: List[str] = field(default_factory=list)
 
 
+@dataclass
+class RawModelOutput:
+    text: str
+    is_structured: bool = False
+    think_content: str = ""
+    answer_content: str = ""
+
+
 class ModelConfig(BaseModel):
     """Configuration optimized for DeepSeek R1 Distill Llama 8B."""
 
@@ -99,7 +107,7 @@ class ModelConfig(BaseModel):
     )
 
     verbose: bool = Field(
-        default=False,
+        default=True,
         description=(
             "Show generation details including timing and tokens/sec. "
             "Useful for performance monitoring and debugging."
@@ -139,7 +147,7 @@ class LanguageModel:
 
         self._model, self._tokenizer = result  # type: ignore[misc]
 
-    def invoke(self, prompt: str) -> str:
+    def _invoke(self, prompt: str) -> str:
         """Generate a response from the model."""
         if self._model is None or self._tokenizer is None:
             raise ValueError("Model not loaded.")
@@ -165,13 +173,59 @@ class LanguageModel:
 
         return response
 
+    def generate_response(self, prompt: str) -> LanguageModelResult:
+        """Generate a response from the language model."""
+        model_output = self._get_model_output(prompt)
+
+        if model_output.is_structured:
+            thoughts = self._split_into_thoughts(model_output.think_content)
+            answer = model_output.answer_content
+        else:
+            thoughts = []
+            answer = model_output.text
+
+        return LanguageModelResult(answer=answer.strip(), thoughts=thoughts)
+
+    def _get_model_output(self, prompt: str) -> "RawModelOutput":
+        """Invoke model and categorize output."""
+        full_response = self._invoke(prompt)
+
+        # Check for structured format - only closing tag exists
+        if "</think>" in full_response:
+            # Split on closing tag to separate thinking from answer
+            parts = full_response.split("</think>", 1)
+
+            if len(parts) == 2:
+                think_part = parts[0].strip()  # Everything before </think>
+                answer_part = parts[1].strip()
+
+                # No opening tag to remove - all content before </think> is thinking
+                return RawModelOutput(
+                    text=full_response,
+                    is_structured=True,
+                    think_content=think_part,
+                    answer_content=answer_part,
+                )
+
+        return RawModelOutput(text=full_response, is_structured=False)
+
+    def _split_into_thoughts(self, text: str) -> list[str]:
+        """Split text into individual thoughts using \n\n."""
+        # Split by double newlines and clean
+        thoughts = [t.strip() for t in text.split("\n\n") if t.strip()]
+
+        # If no double newlines found, try splitting by single newlines
+        if not thoughts and "\n" in text:
+            thoughts = [t.strip() for t in text.split("\n") if t.strip()]
+
+        return thoughts
+
 
 _language_model: Optional[LanguageModel] = None
 
 
 def get_language_model() -> LanguageModel:
     """Get or create a cached language model instance.
-
     Returns:
         LanguageModel instance ready for inference
     """
@@ -185,62 +239,3 @@ def get_language_model() -> LanguageModel:
         )
 
     return _language_model
-
-
-def generate_response(prompt: str) -> LanguageModelResult:
-    """Generate a response from the language model (stateless)."""
-    model_output = _get_model_output(prompt)
-
-    if model_output.is_structured:
-        thoughts = _split_into_thoughts(model_output.think_content)
-        answer = model_output.answer_content
-    else:
-        thoughts = []
-        answer = model_output.text
-
-    return LanguageModelResult(answer=answer.strip(), thoughts=thoughts)
-
-
-@dataclass
-class RawModelOutput:
-    text: str
-    is_structured: bool = False
-    think_content: str = ""
-    answer_content: str = ""
-
-
-def _get_model_output(prompt: str) -> RawModelOutput:
-    """Invoke model and categorize output."""
-    model = get_language_model()
-    full_response = model.invoke(prompt)
-
-    # Check for structured format - only closing tag exists
-    if "</think>" in full_response:
-        # Split on closing tag to separate thinking from answer
-        parts = full_response.split("</think>", 1)
-
-        if len(parts) == 2:
-            think_part = parts[0].strip()  # Everything before </think>
-            answer_part = parts[1].strip()
-
-            # No opening tag to remove - all content before </think> is thinking
-            return RawModelOutput(
-                text=full_response,
-                is_structured=True,
-                think_content=think_part,
-                answer_content=answer_part,
-            )
-
-    return RawModelOutput(text=full_response, is_structured=False)
-
-
-def _split_into_thoughts(text: str) -> list[str]:
-    """Split text into individual thoughts using \n\n."""
-    # Split by double newlines and clean
-    thoughts = [t.strip() for t in text.split("\n\n") if t.strip()]
-
-    # If no double newlines found, try splitting by single newlines
-    if not thoughts and "\n" in text:
-        thoughts = [t.strip() for t in text.split("\n") if t.strip()]
-
-    return thoughts
