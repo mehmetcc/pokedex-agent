@@ -140,7 +140,7 @@ function appendMessage(sender, text, thoughts = []) {
     msgDiv.className = `message ${sender}-message`;
 
     const textContainer = document.createElement('div');
-    textContainer.innerText = text;
+    textContainer.innerHTML = marked.parse(text); 
     msgDiv.appendChild(textContainer);
 
     // Render thoughts if present
@@ -148,7 +148,7 @@ function appendMessage(sender, text, thoughts = []) {
         const details = document.createElement('details');
         details.className = 'thought-section';
         const summary = document.createElement('summary');
-        summary.innerText = "Guru's Thoughts";
+        summary.innerText = "Thoughts";
 
         const list = document.createElement('ul');
         thoughts.forEach(t => {
