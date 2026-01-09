@@ -476,12 +476,25 @@ wheels = [
 ]
 
 [[package]]
+name = "pokebase"
+version = "1.4.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/cf/f5/0c827ba3ed055c9a266ca809ebaf152a6d6b0a7932d9a48b78d471dbd2ba/pokebase-1.4.1.tar.gz", hash = "sha256:036116b1696dce7ef96ead3e892476648d6e3eec52fbd1e63677f944de259ecc", size = 15486, upload-time = "2023-12-20T18:17:44.929Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/77/6f/c96b0855965a1d151fc930168ed2e78f7c414872531899036f0b4b5093d4/pokebase-1.4.1-py3-none-any.whl", hash = "sha256:0c3f6dcd010711f5e7e9e4bc9a0bacf094b92a9144499c449c35f00a8ce46478", size = 11826, upload-time = "2023-12-20T18:17:43.252Z" },
+]
+
+[[package]]
 name = "pokedex-agent"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "mlx-lm" },
+    { name = "pokebase" },
     { name = "pydantic-settings" },
 ]
 
@@ -489,6 +502,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.128.0" },
     { name = "mlx-lm", specifier = ">=0.29.1" },
+    { name = "pokebase", specifier = ">=1.4.1" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
 ]
 
